@@ -5,7 +5,51 @@
     This page contains community contributions. The projects listed here are not
     maintained by the headscale authors and are written by community members.
 
-Headscale doesn't provide a built-in web interface but users may pick one from the available options.
+## Built-in admin panel
+
+Headscale serves an admin panel at `/admin` when `web_ui.enabled` is set. It
+covers machines (approve, rename, tags, routes and exit nodes, key expiry,
+removal), users, the access control policy, and auth and API keys.
+
+The panel signs people in through the [OIDC provider](../oidc.md) headscale
+already uses, and lets in only the people you list:
+
+```yaml title="config.yaml"
+oidc:
+  issuer: https://idp.example.com
+  client_id: headscale
+  client_secret: file:/run/secrets/oidc_client_secret
+
+web_ui:
+  enabled: true
+  admin_emails: ["alice@example.com"]
+  admin_groups: ["headscale-admins"] # from the provider's groups claim
+```
+
+Add `<server_url>/admin/oidc/callback` to the redirect URIs of the client at
+your provider. A person must also pass `oidc.allowed_domains`,
+`oidc.allowed_emails` and `oidc.allowed_groups`, and an email counts only when
+it passes `oidc.require_verified_email`.
+
+How the panel is protected:
+
+- Login uses the authorization code flow with PKCE (S256), a nonce, and a state
+  bound to the browser by a cookie; the callback is single use.
+- The session is a random token in an `HttpOnly`, `SameSite=Lax` cookie
+  (`__Host-` and `Secure` over HTTPS), kept in memory: a restart signs everyone
+  out. It ends after 1 hour idle or 12 hours.
+- Every request needs the session's CSRF token in a header; every write must
+  carry `server_url`'s origin; cross-site fetches are refused.
+- Pages carry a strict Content Security Policy (no inline script, no third
+  parties) and are never cached.
+- The panel reaches only the nodes, users, auth keys, API keys, tags and policy
+  parts of the [Headscale API](../api.md); each change is logged with the email
+  of the admin who made it.
+- `server_url` must be HTTPS, except for `localhost` and loopback addresses.
+
+## Community projects
+
+Users may also pick one of these.
 
 - [headscale-ui](https://github.com/gurucomputing/headscale-ui)
     - ![GitHub stars](https://img.shields.io/github/stars/gurucomputing/headscale-ui?style=flat)

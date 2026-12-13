@@ -90,7 +90,11 @@ func (h *Headscale) createRouter(legacyAPI, tailscaleAPI, headscaleAPI http.Hand
 	r.Get("/apple", h.AppleConfigMessage)
 	r.Get("/apple/{platform}", h.ApplePlatformConfig)
 	r.Get("/windows", h.WindowsConfigMessage)
-	r.Get("/admin", h.DeviceApprovalMessage)
+	if h.cfg.WebUI.Enabled {
+		h.mountWebUI(r, headscaleAPI)
+	} else {
+		r.Get("/admin", h.DeviceApprovalMessage)
+	}
 
 	r.Post("/verify", h.VerifyHandler)
 
