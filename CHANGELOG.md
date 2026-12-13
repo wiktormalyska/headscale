@@ -957,6 +957,19 @@ off by default. Every device registered before the upgrade is approved.
 
 See [Device approval](https://headscale.net/stable/ref/registration/#device-approval). [#3814](https://github.com/juanfont/headscale/pull/3814)
 
+### Built-in admin panel
+
+`web_ui.enabled` serves an admin panel at `/admin`: machines (approve, rename,
+tags, routes and exit nodes, key expiry, removal), users, the policy editor, and
+auth and API keys. People sign in through the configured OIDC provider, with
+PKCE and a nonce, and only those in `web_ui.admin_emails` or
+`web_ui.admin_groups` get in. Sessions live in memory (1 h idle, 12 h at most);
+every panel request needs the session's CSRF token, and writes must come from
+`server_url`'s origin. The panel calls the Headscale API (`/api/headscale/v0`)
+and reaches only nodes, users, keys, tags and the policy. Register
+`<server_url>/admin/oidc/callback` as a redirect URI at the provider. See
+[Admin panel](https://headscale.net/stable/ref/integration/web-ui/#built-in-admin-panel).
+
 ### TailSQL on your own tailnet
 
 `tailsql.enabled` runs [TailSQL](https://github.com/tailscale/tailsql), a
